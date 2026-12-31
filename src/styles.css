@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/figtree";
+
+/* Day is yellow, night is indigo: the routine reads at a glance. */
+@theme {
+  --color-sun: #ffc629; --color-sun-soft: #fff1c4; --color-night: #1d1a33; --color-night-soft: #e9e8f3;
+  --color-muted: #5d5a70; --color-line: #dcdae6; --color-good: #136f4a; --color-bad: #b3261e;
+  --font-sans: "Figtree Variable", system-ui, sans-serif; --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+}
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply font-sans text-[17px] leading-relaxed text-night antialiased; }
+  /* App feel: no pull-to-refresh or tap flashes, a phone-width column on desktop, soft page changes. */
+  html { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-night-soft; }
+  .app { @apply relative mx-auto min-h-dvh max-w-[480px] bg-white; }
+  @media (min-width: 640px) { .app { box-shadow: 0 0 60px rgb(29 26 51 / .14); } }
+  button, nav, summary, label { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
+  h1, h2, h3 { @apply font-display font-bold leading-tight tracking-tight text-balance; }
+  button, [role="button"] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .55; }
+  :focus-visible { outline: 3px solid #5b52d6; outline-offset: 2px; }
+}
+@utility btn { @apply inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-night px-6 text-lg font-bold text-white transition-transform active:scale-[.98]; }
+@utility btn-light { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-night bg-white px-5 font-bold; }
+@utility field { @apply mt-1 block min-h-13 w-full rounded-xl border-2 border-line bg-white px-4 text-[17px] focus:border-night; }
+@utility wrap { @apply mx-auto w-full max-w-lg px-5; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } .dots i { animation: none !important; } }
+.dots i { display: inline-block; width: 7px; height: 7px; margin: 0 2px; border-radius: 9px; background: currentColor; animation: dot 1s infinite alternate; }
+.dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes dot { from { opacity: .25; } to { opacity: 1; } }
+/* Indian scripts stack taller than Latin and must not be squeezed. */
+html:not([lang^="en"]) :is(h1, h2, h3) { line-height: 1.35; letter-spacing: 0; }
+html:not([lang^="en"]) h1 { font-size: 1.75rem; }
+html:not([lang^="en"]) .btn { font-size: 1rem; line-height: 1.35; padding-block: .75rem; text-align: center; }
+html:not([lang^="en"]) :is(h1, h2, h3) { overflow-wrap: anywhere; text-wrap: wrap; }

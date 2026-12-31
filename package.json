@@ -1,0 +1,39 @@
+{
+  "name": "myrichskin-pwa",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "demo": "DEMO_MODE=1 ADMIN_KEY=demo-admin-key vite dev",
+    "build": "NITRO_PRESET=node-server vite build",
+    "start": "node .output/server/index.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.3",
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "@tanstack/react-router": "^1.170.41",
+    "@tanstack/react-start": "^1.168.60",
+    "lucide-react": "^0.575.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4",
+    "@types/node": "22",
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "@vitejs/plugin-react": "5",
+    "nitro": "3.0.260603-beta",
+    "tailwindcss": "4",
+    "typescript": "5",
+    "vite": "8.1.5",
+    "vitest": "4"
+  }
+}
