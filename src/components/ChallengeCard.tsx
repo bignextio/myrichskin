@@ -36,7 +36,7 @@ export function ChallengeCard({ c }: { c: PublicChallenge }) {
         </div>
       )}
       <div className="mt-5"><Slots c={c} /></div>
-      {c.taken < c.slots && <Link to="/quiz" className="btn mt-5 !bg-sun !text-night">{t("Take the quiz to join")}</Link>}
+      {c.taken < c.slots && <Link to="/quiz" className="btn mt-5 !bg-sun !text-night">{t("JOIN")}</Link>}
       <p className="mt-3 text-sm"><Link to="/challenge-rules" className="inline-block py-2 underline">{t("Challenge rules")}</Link></p>
     </section>
   );

@@ -37,7 +37,7 @@ export function PrizePopup({ c }: { c: PublicChallenge }) {
         <p className="mt-3">{t("Follow your skin plan for 30 days, then write what you learned. The best entry wins.")}</p>
         <p className="mt-2 font-bold">{t("Starts")} {whenLabel(c.startsAt, lang)}</p>
         <div className="mt-5"><Slots c={c} /></div>
-        <Link to="/quiz" onClick={close} className="btn mt-5 !bg-sun !text-night">{t("Take the quiz to join")}</Link>
+        <Link to="/quiz" onClick={close} className="btn mt-5 !bg-sun !text-night">{t("JOIN")}</Link>
         <button onClick={close} className="mt-1 min-h-12 w-full font-semibold underline">{t("Not now")}</button>
         <p className="mt-2 text-sm">{t("You join by buying the {price} plan. It isn't a lucky draw.", { price: rupees(offers.plan.paise) })} {site.winnerPaysTax && t("The winner must pay the tax, about 30% of the prize's value, before getting it.")} <Link to="/challenge-rules" onClick={close} className="underline">{t("Challenge rules")}</Link></p>
         {/iphone|ipad|apple/i.test(prize.name) && <p className="mt-2 text-sm" lang="en">Apple is not a participant in or sponsor of this promotion.</p>}
