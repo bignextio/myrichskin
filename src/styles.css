@@ -36,3 +36,7 @@ html:not([lang^="en"]) :is(h1, h2, h3) { line-height: 1.35; letter-spacing: 0; }
 html:not([lang^="en"]) h1 { font-size: 1.75rem; }
 html:not([lang^="en"]) .btn { font-size: 1rem; line-height: 1.35; padding-block: .75rem; text-align: center; }
 html:not([lang^="en"]) :is(h1, h2, h3) { overflow-wrap: anywhere; text-wrap: wrap; }
+.prize::backdrop { background: rgb(29 26 51 / .6); }
+.prize[open] { animation: rise .22s ease-out; }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .prize[open] { animation: none; } }

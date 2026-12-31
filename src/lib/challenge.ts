@@ -16,4 +16,8 @@ export const challengeDay = (startDay: string, today: string) => Math.floor((Dat
 export const canEnter = (day: number) => day >= CHALLENGE_DAYS - 2 && day <= CHALLENGE_DAYS + ENTRY_GRACE;
 export const startDay = (iso: string) => indiaDate(new Date(iso));
 export const fullDays = (done: Record<string, string[]> | undefined) => Object.entries(done ?? {}).filter(([d, v]) => +d <= CHALLENGE_DAYS && v.includes("am") && v.includes("pm")).length;
-export const whenLabel = (iso: string, lang: string) => new Date(iso).toLocaleString(`${lang}-IN`, { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+/** Date and time are formatted apart: joined, some languages add a case ending that breaks our sentences. */
+export function whenLabel(iso: string, lang: string) {
+  const d = new Date(iso), tag = `${lang}-IN`, timeZone = "Asia/Kolkata";
+  return `${d.toLocaleDateString(tag, { day: "numeric", month: "long", timeZone })}, ${d.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit", timeZone })}`;
+}

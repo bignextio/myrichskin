@@ -5,6 +5,7 @@ import { LangRow, useT } from "@/components/i18n";
 import { Install } from "@/components/Install";
 import { Weather } from "@/components/Weather";
 import { ChallengeCard } from "@/components/ChallengeCard";
+import { PrizePopup } from "@/components/PrizePopup";
 import { FaceCompare } from "@/components/FaceCompare";
 import { getChallenge, getResult } from "@/lib/api";
 import { savedToken } from "@/lib/browser";
@@ -35,6 +36,7 @@ function Home() {
         </div>
       </section>
 
+      {challenge && <PrizePopup c={challenge} />}
       {challenge && <div className="wrap pt-6"><ChallengeCard c={challenge} /></div>}
       <section className="wrap pt-10"><h2 className="mb-4 text-2xl">{t("What people hope to change")}</h2><FaceCompare /></section>
       <div className="wrap pt-10"><Weather /></div>
