@@ -3,6 +3,7 @@ import { z } from "zod";
 import { basket, site, totalPaise, type OfferId } from "@/config/site";
 import { emptyProgress, type Progress } from "./plan-types";
 import { openDays } from "./booking";
+import { canEnter, challengeDay, fullDays, startDay, type MyChallenge } from "./challenge";
 import { needsDoctor, profileSchema } from "./quiz";
 
 const token = z.string().regex(/^[0-9a-f]{48}$/);
@@ -25,6 +26,32 @@ export const getLang = createServerFn({ method: "GET" }).handler(async () => {
   const lang = requestLang();
   return { lang, weather: (await import("./weather.server")).weatherOn(), dict: dictFor((await import("@/i18n/ui")).uiTable, lang) };
 });
+
+/** Null when there is nothing to join. A database problem hides the card rather than the page. */
+export const getChallenge = createServerFn({ method: "POST" }).handler(async () => {
+  try { return await (await import("./challenge.server")).publicChallenge(await db()); } catch { console.error("challenge unavailable"); return null; }
+});
+
+export const getRules = createServerFn({ method: "POST" }).handler(async () => {
+  try { return await (await import("./challenge.server")).rulesChallenge(await db()); } catch { return null; }
+});
+
+async function myChallenge(id: string): Promise<MyChallenge | null> {
+  try {
+    const e = await (await db()).entryOf(id);
+    return e && { slot: e.slot, startsAt: e.challenge.starts_at, startDay: startDay(e.challenge.starts_at), prize: e.challenge.prize_on, entry: e.entry };
+  } catch { console.error("challenge unavailable"); return null; }
+}
+
+export const sendEntry = createServerFn({ method: "POST" })
+  .validator((d: unknown) => z.object({ token, text: z.string().trim().min(30).max(1500) }).parse(d))
+  .handler(async ({ data }) => {
+    await limit("entry", 20);
+    const mine = await myChallenge(data.token), { indiaDate } = await import("./datetime");
+    if (!mine?.prize || !canEnter(challengeDay(mine.startDay, indiaDate()))) return { ok: false as const };
+    await (await db()).writeEntry(data.token, data.text);
+    return { ok: true as const };
+  });
 
 export const submitQuiz = createServerFn({ method: "POST" })
   .validator((d: unknown) => z.object({
@@ -101,7 +128,7 @@ export const getPlan = createServerFn({ method: "POST" })
     const lead = await (await db()).lead(data.token);
     if (!lead?.paid_at) return null;
     const { buildPlan } = await import("./plan.server");
-    return { name: lead.name ?? "", plan: buildPlan(lead.profile, lead.items.filter((i): i is Exclude<OfferId, "plan"> => i !== "plan"), await (await import("./lang.server")).planT()), progress: { ...emptyProgress, ...lead.progress } as Progress };
+    return { name: lead.name ?? "", plan: buildPlan(lead.profile, lead.items.filter((i): i is Exclude<OfferId, "plan"> => i !== "plan"), await (await import("./lang.server")).planT()), progress: { ...emptyProgress, ...lead.progress } as Progress, challenge: await myChallenge(data.token) };
   });
 
 const day = z.string().regex(/^([1-9]|[1-8]\d|90)$/);
@@ -133,7 +160,10 @@ export const restorePlan = createServerFn({ method: "POST" })
   });
 
 export const adminReport = createServerFn({ method: "POST" })
-  .validator((d: unknown) => z.object({ key: z.string().max(200), days: z.number().int().min(1).max(90), appointment: z.object({ id: z.string().uuid(), status: z.enum(["confirmed", "done", "cancelled"]) }).optional() }).parse(d))
+  .validator((d: unknown) => z.object({ key: z.string().max(200), days: z.number().int().min(1).max(90), appointment: z.object({ id: z.string().uuid(), status: z.enum(["confirmed", "done", "cancelled"]) }).optional(), challenge: z.object({
+    fresh: z.boolean(), open: z.boolean(), slots: z.number().int().min(1).max(10000), starts_at: z.string().datetime({ offset: true }),
+    prize_on: z.boolean(), prize_name: z.string().trim().max(80), prize_paise: z.number().int().min(0).max(1_000_000_000),
+  }).refine((c) => !c.prize_on || (c.prize_name.length > 1 && c.prize_paise > 0)).optional() }).parse(d))
   .handler(async ({ data }) => {
     await limit("admin", 60);
     const secret = process.env["ADMIN_KEY"];
@@ -142,6 +172,17 @@ export const adminReport = createServerFn({ method: "POST" })
     const s = await db(), { indiaDate } = await import("./datetime");
     if (data.appointment) await s.setAppointment(data.appointment.id, data.appointment.status);
     const appointments = (await s.appointmentsFrom(indiaDate())).filter((a) => a.status !== "cancelled").sort((a, b) => a.day.localeCompare(b.day) || site.appointments.times.indexOf(a.slot as never) - site.appointments.times.indexOf(b.slot as never));
+    // Challenge tables come from db/002_challenge.sql; the rest of this page works without them.
+    let challenge: Awaited<ReturnType<typeof s.challenge>> = null, entrants: { slot: number; name: string; phone: string; days: number; entry: string | null }[] = [], challengeReady = true;
+    try {
+      challenge = await s.challenge();
+      if (data.challenge) {
+        const { fresh, ...c } = data.challenge, taken = challenge && !fresh ? (await s.entries(challenge.id)).length : 0;
+        await s.saveChallenge({ ...c, slots: Math.max(c.slots, taken), ...(challenge && !fresh ? { id: challenge.id } : {}) });
+        challenge = await s.challenge();
+      }
+      if (challenge) entrants = await Promise.all((await s.entries(challenge.id)).sort((a, b) => a.slot - b.slot).map(async (e) => { const l = await s.lead(e.token); return { slot: e.slot, name: l?.name ?? "", phone: l?.phone ?? "", days: fullDays(l?.progress.done), entry: e.entry }; }));
+    } catch { challengeReady = false; }
     const since = new Date(Date.now() - data.days * 86_400_000).toISOString();
     const [leads, pays] = await Promise.all([s.leadsSince(since), s.paymentsSince(since)]);
     const kept = pays.filter((p) => p.status === "captured");
@@ -150,7 +191,7 @@ export const adminReport = createServerFn({ method: "POST" })
       return { orderId: p.order_id, at: p.captured_at!, name: l?.name ?? "", phone: l?.phone ?? "", items: p.items, amount: p.amount_paise, ad: l?.source["utm_content"] || l?.source["utm_campaign"] || "", lang: l?.source["lang"] ?? "en", start: l?.progress.start ?? null };
     }));
     return {
-      appointments, quizzes: leads.length, doctor: leads.filter((l) => needsDoctor(l.profile)).length, checkouts: leads.filter((l) => l.checkout_at).length,
+      challenge, entrants, challengeReady, appointments, quizzes: leads.length, doctor: leads.filter((l) => needsDoctor(l.profile)).length, checkouts: leads.filter((l) => l.checkout_at).length,
       sales: kept.length, revenue: kept.reduce((n, p) => n + p.amount_paise, 0), refunds: pays.length - kept.length,
       guide: kept.filter((p) => p.items.includes("guide")).length, coaching: kept.filter((p) => p.items.includes("coaching")).length, customers,
     };

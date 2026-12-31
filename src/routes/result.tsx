@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Loader2, Lock } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { useT } from "@/components/i18n";
+import { useLang, useT } from "@/components/i18n";
 import { Shell } from "@/components/Shell";
 import { basket, offers, rupees, site, totalPaise, type AddOn } from "@/config/site";
-import { confirmPayment, createOrder, getResult } from "@/lib/api";
+import { whenLabel, type PublicChallenge } from "@/lib/challenge";
+import { confirmPayment, createOrder, getChallenge, getResult } from "@/lib/api";
 import { errorText, loadRazorpay, savedToken, track } from "@/lib/browser";
 import type { Teaser } from "@/lib/plan-types";
 import { Message } from "@/router";
@@ -55,7 +56,9 @@ export const addOnText: Record<AddOn, string> = {
 };
 
 function Checkout({ token }: { token: string }) {
-  const t = useT();
+  const { lang, t } = useLang();
+  const [challenge, setChallenge] = useState<PublicChallenge | null>(null);
+  useEffect(() => { void getChallenge().then(setChallenge).catch(() => {}); }, []);
   const [addOns, setAddOns] = useState<AddOn[]>([]);
   const [form, setForm] = useState({ name: "", phone: "", email: "" });
   const [busy, setBusy] = useState(false);
@@ -116,6 +119,7 @@ function Checkout({ token }: { token: string }) {
           <label className="font-semibold">{t("Email (optional)")}<input className="field" type="email" autoComplete="email" maxLength={200} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
         </fieldset>
         <div className="mt-6 flex items-baseline justify-between border-t border-line pt-4 text-lg font-bold"><span>{t("Total")}</span><span data-testid="total">{rupees(total)}</span></div>
+        {challenge && challenge.taken < challenge.slots && <p className="mt-4 rounded-2xl bg-night p-4 text-base text-white">{t("Includes a challenge slot, confirmed when your payment succeeds. {left} left. Day 1 is {date}.", { left: challenge.slots - challenge.taken, date: whenLabel(challenge.startsAt, lang) })} <a className="underline" href="/challenge-rules" target="_blank">{t("Challenge rules")}</a></p>}
         {note && <p role="status" className="mt-3 rounded-xl bg-sun-soft p-3">{note}</p>}
         {demoOrder
           ? <div className="mt-4 rounded-2xl bg-sun-soft p-4"><p className="font-bold">Demo mode: no money moves.</p><button type="button" className="btn mt-3" onClick={() => done(demoOrder.orderId, `pay_demo_${demoOrder.orderId.slice(-8)}`, "demo", demoOrder.amount)}>Pretend to pay {rupees(demoOrder.amount)}</button></div>

@@ -4,18 +4,20 @@ import { useEffect } from "react";
 import { LangRow, useT } from "@/components/i18n";
 import { Install } from "@/components/Install";
 import { Weather } from "@/components/Weather";
-import { getResult } from "@/lib/api";
+import { ChallengeCard } from "@/components/ChallengeCard";
+import { FaceCompare } from "@/components/FaceCompare";
+import { getChallenge, getResult } from "@/lib/api";
 import { savedToken } from "@/lib/browser";
 import { isInstalled } from "@/lib/install";
 import { Shell } from "@/components/Shell";
 import { offers, rupees, site } from "@/config/site";
 
-export const Route = createFileRoute("/")({ head: () => ({ links: [{ rel: "manifest", crossOrigin: "use-credentials" as const, href: "/api/manifest" }] }), component: Home });
+export const Route = createFileRoute("/")({ loader: () => getChallenge(), staleTime: 30_000, head: () => ({ links: [{ rel: "manifest", crossOrigin: "use-credentials" as const, href: "/api/manifest" }] }), component: Home });
 
 const Cta = () => <Link to="/quiz" className="btn">{useT()("Start the free skin quiz")}</Link>;
 
 function Home() {
-  const t = useT(), price = rupees(offers.plan.paise);
+  const t = useT(), price = rupees(offers.plan.paise), challenge = Route.useLoaderData();
   useEffect(() => { // the installed app opens on the plan once there is one
     const saved = savedToken();
     if (saved && isInstalled() && location.search.includes("app=1")) void getResult({ data: { token: saved } }).then((r) => { if (r?.paid) location.replace(`/p/${saved}`); }).catch(() => location.replace(`/p/${saved}`));
@@ -28,12 +30,14 @@ function Home() {
           <h1 className="mt-7 text-[2.6rem] leading-[1.04]">{t("Five products on your shelf and still confused?")}</h1>
           <p className="mt-4 text-lg">{t("Get one simple routine for your skin, your weather and your budget. Answer 8 questions, then follow it for 30 days.")}</p>
           <div className="mt-6"><Cta /></div>
-          <p className="mt-3 text-center text-base">{t("The quiz is free. The full plan is {price}, paid once.", { price })}</p>
+          <div className="mt-5 flex items-center gap-4"><p className="font-display text-5xl font-bold">{price}</p><p className="text-base leading-snug">{t("One payment for your full 30-day plan, taxes included. The quiz is free.")}</p></div>
           <div className="mt-5"><Install /></div>
         </div>
       </section>
 
-      <div className="wrap pt-6"><Weather /></div>
+      {challenge && <div className="wrap pt-6"><ChallengeCard c={challenge} /></div>}
+      <section className="wrap pt-10"><h2 className="mb-4 text-2xl">{t("What people hope to change")}</h2><FaceCompare /></section>
+      <div className="wrap pt-10"><Weather /></div>
       <section className="wrap pt-12" aria-labelledby="sample">
         <h2 id="sample" className="text-2xl">{t("What a day looks like")}</h2>
         <p className="mt-1 text-muted">{t("Sample for oily skin in a humid city.")}</p>

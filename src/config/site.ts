@@ -12,6 +12,8 @@ export const site = {
    * e.g. "Dr. Name, MD Dermatology (Reg. no. 12345)". Shown on the landing page when set.
    */
   reviewedBy: "" as string,
+  /** Who pays the roughly 30% tax on a challenge prize. Shown beside the prize and in the rules. */
+  winnerPaysTax: true as boolean,
   /** Phone calls with your team. Times are India time; closedDays: 0 = Sunday. */
   appointments: { times: ["10:00 AM", "12:00 PM", "4:00 PM", "6:00 PM"], closedDays: [0] },
 } as const;

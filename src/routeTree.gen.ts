@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BookRouteImport } from './routes/book'
+import { Route as ChallengeRulesRouteImport } from './routes/challenge-rules'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as OpenRouteImport } from './routes/open'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -37,6 +38,11 @@ const AdminRoute = AdminRouteImport.update({
 const BookRoute = BookRouteImport.update({
   id: '/book',
   path: '/book',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChallengeRulesRoute = ChallengeRulesRouteImport.update({
+  id: '/challenge-rules',
+  path: '/challenge-rules',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChatRoute = ChatRouteImport.update({
@@ -99,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/book': typeof BookRoute
+  '/challenge-rules': typeof ChallengeRulesRoute
   '/chat': typeof ChatRoute
   '/open': typeof OpenRoute
   '/privacy': typeof PrivacyRoute
@@ -115,6 +122,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/book': typeof BookRoute
+  '/challenge-rules': typeof ChallengeRulesRoute
   '/chat': typeof ChatRoute
   '/open': typeof OpenRoute
   '/privacy': typeof PrivacyRoute
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/book': typeof BookRoute
+  '/challenge-rules': typeof ChallengeRulesRoute
   '/chat': typeof ChatRoute
   '/open': typeof OpenRoute
   '/privacy': typeof PrivacyRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/book'
+    | '/challenge-rules'
     | '/chat'
     | '/open'
     | '/privacy'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/book'
+    | '/challenge-rules'
     | '/chat'
     | '/open'
     | '/privacy'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/book'
+    | '/challenge-rules'
     | '/chat'
     | '/open'
     | '/privacy'
@@ -199,6 +211,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   BookRoute: typeof BookRoute
+  ChallengeRulesRoute: typeof ChallengeRulesRoute
   ChatRoute: typeof ChatRoute
   OpenRoute: typeof OpenRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -233,6 +246,13 @@ declare module '@tanstack/react-router' {
       path: '/book'
       fullPath: '/book'
       preLoaderRoute: typeof BookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/challenge-rules': {
+      id: '/challenge-rules'
+      path: '/challenge-rules'
+      fullPath: '/challenge-rules'
+      preLoaderRoute: typeof ChallengeRulesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/chat': {
@@ -319,6 +339,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   BookRoute: BookRoute,
+  ChallengeRulesRoute: ChallengeRulesRoute,
   ChatRoute: ChatRoute,
   OpenRoute: OpenRoute,
   PrivacyRoute: PrivacyRoute,

@@ -8,11 +8,12 @@ import { Weather } from "@/components/Weather";
 import { TabBar, tabClass, TabIcon } from "@/components/TabBar";
 import { Logo } from "@/components/Shell";
 import { whatsappLink } from "@/config/site";
-import { getPlan, saveProgress } from "@/lib/api";
+import { getPlan, saveProgress, sendEntry } from "@/lib/api";
 import { localProgress, saveLocalProgress, saveToken } from "@/lib/browser";
 import { indiaDate } from "@/lib/datetime";
 import { dayNumber, emptyProgress, tasksFor, type Plan, type Progress, type Step } from "@/lib/plan-types";
 import { langs } from "@/lib/lang";
+import { canEnter, challengeDay, fullDays, MIN_DAYS, whenLabel, type MyChallenge } from "@/lib/challenge";
 import { Message } from "@/router";
 
 export const Route = createFileRoute("/p/$token")({
@@ -33,10 +34,10 @@ function Page() {
 type Tab = "Today" | "Routine" | "Check-in" | "Guide";
 const icons = { Today: CalendarCheck, Routine: NotebookPen, "Check-in": Smile, Guide: ShoppingBag } as const;
 
-function PlanApp({ token, name, plan, progress: fromServer }: { token: string; name: string; plan: Plan; progress: Progress }) {
+function PlanApp({ token, name, plan, progress: fromServer, challenge }: { token: string; name: string; plan: Plan; progress: Progress; challenge: MyChallenge | null }) {
   const { lang, t } = useLang();
   const [tab, setTab] = useState<Tab>("Today");
-  const [p, setP] = useState<Progress>(fromServer);
+  const [own, setP] = useState<Progress>(fromServer);
   const [synced, setSynced] = useState(true);
   const [today, setToday] = useState<string | null>(null);
 
@@ -58,6 +59,9 @@ function PlanApp({ token, name, plan, progress: fromServer }: { token: string; n
     return () => { removeEventListener("online", flush); document.removeEventListener("visibilitychange", wake); };
   }, [token, sync]); // fromServer is read once, on open
 
+  // Everyone in a challenge shares its Day 1, whatever the phone saved.
+  const begun = !!challenge && !!today && Date.now() >= Date.parse(challenge.startsAt);
+  const p = challenge ? { ...own, start: begun ? challenge.startDay : null } : own;
   const day = p.start && today ? dayNumber(p.start, today, plan.days) : 0;
   const tabs: Tab[] = ["Today", "Routine", "Check-in", ...(plan.guide ? ["Guide" as const] : [])];
   return (
@@ -69,8 +73,9 @@ function PlanApp({ token, name, plan, progress: fromServer }: { token: string; n
       </div></header>
       {!synced && <p role="status" className="bg-night py-2 text-center text-sm text-white">{t("Offline. Your ticks are saved on this phone.")}</p>}
       <main className="wrap pt-6">
-        {tab === "Today" && <Today {...{ plan, p, day, today, update, token }} />}
+        {tab === "Today" && <Today {...{ plan, p, day, today, update, token, challenge }} />}
         {tab === "Routine" && <Routine plan={plan} />}
+        {tab === "Check-in" && challenge?.prize && today && <EntryForm token={token} c={challenge} day={challengeDay(challenge.startDay, today)} full={fullDays(p.done)} />}
         {tab === "Check-in" && <CheckIn {...{ plan, p, day, update }} />}
         {tab === "Guide" && plan.guide && <Guide rows={plan.guide} />}
       </main>
@@ -84,15 +89,16 @@ function PlanApp({ token, name, plan, progress: fromServer }: { token: string; n
 
 type Shared = { plan: Plan; p: Progress; day: number; update: (p: Progress) => void };
 
-function Today({ plan, p, day, today, update, token }: Shared & { today: string | null; token: string }) {
-  const t = useT();
+function Today({ plan, p, day, today, update, token, challenge }: Shared & { today: string | null; token: string; challenge: MyChallenge | null }) {
+  const { lang, t } = useLang();
   const [picked, setPicked] = useState<number | null>(null);
   if (!p.start) return (
     <>
       <h2 className="text-2xl">{t("Get these first")}</h2>
       {plan.buyOrder.length ? <ol className="mt-3 list-decimal space-y-2 pl-6 marker:font-bold">{plan.buyOrder.map((b) => <li key={b}>{b}</li>)}</ol> : <p className="mt-3">{t("You already have every type of product this plan needs. Check them against the Routine tab.")}</p>}
       <p className="mt-4 rounded-2xl bg-sun-soft p-4">{plan.buyNote}</p>
-      <button className="btn mt-6" disabled={!today} onClick={() => update({ ...p, start: today })}>{t("Start Day 1 today")}</button>
+      {challenge ? <div className="mt-6 rounded-3xl bg-night p-5 text-white"><p className="font-display text-2xl font-bold">{t("You have slot {n}", { n: challenge.slot })}</p><p className="mt-1"><span suppressHydrationWarning>{t("Day 1 opens here on {date}. Use the time to get your products.", { date: whenLabel(challenge.startsAt, lang) })}</span></p></div>
+        : <button className="btn mt-6" disabled={!today} onClick={() => update({ ...p, start: today })}>{t("Start Day 1 today")}</button>}
       <div className="mt-8"><Weather /></div>
       <SaveIt token={token} />
     </>
@@ -187,6 +193,27 @@ function CheckIn({ plan, p, day, update }: Shared) {
       {plan.coaching && saved && <a className="btn-light mt-3 w-full" target="_blank" rel="noreferrer" href={whatsappLink(`myrichskin week ${week} check-in (day ${day}): ${faces[saved.score - 1]}. ${saved.note} [${langName(lang)}]`)}><MessageCircle className="size-5" aria-hidden />{t("Send to our team on WhatsApp")}</a>}
       {past.length > 0 && <><h3 className="mt-8 text-lg">{t("Your check-ins")}</h3><dl className="mt-1 divide-y divide-line">{past.map(([w, c]) => <div key={w} className="py-3"><dt className="font-bold">{t("Week {week}: {result}", { week: w, result: t(faces[c.score - 1]!) })}</dt>{c.note && <dd className="break-words text-muted">{c.note}</dd>}</div>)}</dl></>}
     </>
+  );
+}
+
+function EntryForm({ token, c, day, full }: { token: string; c: MyChallenge; day: number; full: number }) {
+  const t = useT(), [text, setText] = useState(c.entry ?? ""), [note, setNote] = useState(""), [busy, setBusy] = useState(false);
+  if (day < 1) return null;
+  const send = async () => {
+    setBusy(true);
+    try { setNote((await sendEntry({ data: { token, text } })).ok ? t("Entry sent. You can edit it until entries close.") : t("Entries are closed.")); } catch { setNote(t("Couldn't connect. Check your internet and try again.")); }
+    setBusy(false);
+  };
+  return (
+    <section className="mb-10 rounded-3xl bg-night p-5 text-white">
+      <h2 className="text-xl">{t("Your challenge entry")}</h2>
+      <p className="mt-1">{t("Full days logged: {n}. You need {min} to be judged.", { n: full, min: MIN_DAYS })}</p>
+      {canEnter(day) ? <>
+        <label className="mt-4 block font-semibold">{t("What did you change in your routine, and what did you learn?")}<textarea className="field py-3 text-night" rows={6} maxLength={1500} value={text} onChange={(e) => { setText(e.target.value); setNote(""); }} /></label>
+        <button className="btn mt-3 !bg-sun !text-night" disabled={busy || text.trim().length < 30} onClick={send}>{t("Send entry")}</button>
+      </> : <p className="mt-2">{day < 28 ? t("You can write your entry from day 28.") : t("Entries are closed.")}</p>}
+      {note && <p role="status" className="mt-3 font-semibold">{note}</p>}
+    </section>
   );
 }
 

@@ -22,8 +22,11 @@ export const Route = createFileRoute("/api/razorpay-webhook")({
       const { capture } = await import("@/lib/payments.server");
       if (e.event === "payment.captured" || e.event === "order.paid") await capture(orderId, p?.id ?? null);
       else if (e.event === "payment.failed") await store().movePayment(orderId, ["created"], { status: "failed" });
-      else if (e.event === "refund.processed" && p?.amount && p.amount_refunded === p.amount)
-        await store().movePayment(orderId, ["captured"], { status: "refunded" });
+      else if (e.event === "refund.processed" && p?.amount && p.amount_refunded === p.amount) {
+        const db = store(), pay = await db.payment({ order_id: orderId });
+        await db.movePayment(orderId, ["captured"], { status: "refunded" });
+        if (pay) await db.dropEntry(pay.token).catch(() => console.error("slot not released"));
+      }
     } catch { console.error("webhook failed", e.event); return new Response("retry", { status: 500 }); }
     return new Response("ok");
   } } },

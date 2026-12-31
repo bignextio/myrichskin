@@ -1,4 +1,5 @@
 import type { OfferId } from "@/config/site";
+import { claimSlot } from "./challenge.server";
 import { store, type Store } from "./store.server";
 import { sendPurchase } from "./meta.server";
 
@@ -33,6 +34,8 @@ export async function capture(orderId: string, paymentId: string | null, db: Sto
   const lead = await db.lead(pay.token);
   if (lead) {
     await db.patchLead(pay.token, { paid_at: lead.paid_at ?? at, items: [...new Set([...lead.items, ...pay.items])] });
+    // A slot problem must never block a paid plan; the webhook or checkout, whichever comes second, tries again.
+    try { await claimSlot(db, pay.token); } catch { console.error("challenge slot failed"); }
     if (first) await sendPurchase(lead, pay);
   }
   return pay;
