@@ -12,6 +12,12 @@ it("never gives out more slots than there are, even when many pay at once", asyn
   const mine = got.findIndex((x) => x === 2); expect(await claimSlot(db, tok(mine))).toBe(2);
   await db.dropEntry(tok(mine)); expect(await claimSlot(db, tok(99))).toBe(2);
 });
+it("shows only real joins, with no names or tokens", async () => {
+  const db = memoryStore(); await db.saveChallenge(base); expect((await publicChallenge(db))!.joins).toEqual([]);
+  await claimSlot(db, tok(7)); const c = (await publicChallenge(db))!;
+  expect(c.joins).toHaveLength(1); expect(Date.now() - Date.parse(c.joins[0]!)).toBeLessThan(5000); expect(JSON.stringify(c)).not.toContain(tok(7));
+  expect((await publicChallenge(db, Date.now() - 1))!.taken).toBe(1);
+});
 it("closes at the start time and hides an unapproved prize", async () => {
   const db = memoryStore(); expect(await publicChallenge(db)).toBeNull();
   await db.saveChallenge(base); expect((await publicChallenge(db))!.prize).toBeNull();

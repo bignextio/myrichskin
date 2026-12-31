@@ -30,7 +30,7 @@ Call times and closed days are in `src/config/site.ts`. Requests show up in `/ad
 ## 30-day challenge
 
 Set it up in `/admin`: start time, slots, prize, and two switches (open for joining, show the prize). Both are off until you turn them on.
-A slot is given only when a payment is confirmed, so the progress bar is always the real number. Refunds free the slot. When slots run out, or the challenge starts, the plan can still be bought without a slot. Everyone with a slot shares the same Day 1.
+A slot is given only when a payment is confirmed, so the progress bar is always the real number. Refunds free the slot. The "someone took a slot" message shows real payments from the last 7 days, without names. When slots run out, or the challenge starts, the plan can still be bought without a slot. Everyone with a slot shares the same Day 1.
 Rules are at `/challenge-rules` and are a draft for a lawyer to check. `winnerPaysTax` in `src/config/site.ts` sets who pays the prize tax.
 The before/after face is a drawing and says so. Use real customer photos only with written consent and without retouching.
 

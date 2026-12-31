@@ -8,7 +8,7 @@ export const ENTRY_GRACE = 3;
 export type Challenge = { id: number; open: boolean; slots: number; starts_at: string; prize_on: boolean; prize_name: string; prize_paise: number };
 export type Entry = { challenge_id: number; slot: number; token: string; joined_at: string; entry: string | null; entered_at: string | null };
 /** What visitors see. `taken` is the real number of paid slots. */
-export type PublicChallenge = { slots: number; taken: number; startsAt: string; prize: { name: string; paise: number } | null };
+export type PublicChallenge = { slots: number; taken: number; /** Times of the latest real joins, newest first. No names. */ joins: string[]; startsAt: string; prize: { name: string; paise: number } | null };
 export type MyChallenge = { slot: number; startsAt: string; startDay: string; prize: boolean; entry: string | null };
 
 /** Day 1 is the start date; can be zero or negative before it, and goes past 30 afterwards. */

@@ -9,8 +9,8 @@ export function Slots({ c }: { c: PublicChallenge }) {
   const { t } = useLang(), left = Math.max(0, c.slots - c.taken);
   return (
     <div>
-      <div className="flex flex-wrap justify-between gap-x-4 font-bold"><span>{left ? t("{left} of {slots} slots left", { left, slots: c.slots }) : t("All slots are taken")}</span><span>{t("{n} joined", { n: c.taken })}</span></div>
-      <div role="progressbar" aria-label={t("Slots taken")} aria-valuemin={0} aria-valuemax={c.slots} aria-valuenow={c.taken} className="mt-2 h-4 overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-sun" style={{ width: `${Math.min(100, (c.taken / c.slots) * 100)}%` }} /></div>
+      <p className="font-display text-xl font-bold">{left ? t("{left} slots left", { left }) : t("All slots are taken")}</p>
+      <div role="progressbar" aria-label={t("Slots left")} aria-valuemin={0} aria-valuemax={c.slots} aria-valuenow={left} className="mt-2 h-4 overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-sun" style={{ width: `${(left / c.slots) * 100}%` }} /></div>
     </div>
   );
 }
