@@ -1,12 +1,12 @@
 /** Business details and prices. Change them here; every page and the server read from this file. */
 export const site = {
   name: "myrichskin",
-  /** The business that takes the payment. Copied from Axiom's site: change it if myrichskin sells separately. */
-  seller: "Axiom Health & Education",
-  address: "Pallikkara, Kasargod, Kerala 671318, India",
+  /** The business that takes the payment. Must match the Razorpay account holder. */
+  seller: "BigNext Technologies",
+  address: "5, Rose Garden Rd, Krishna Amma Raju Layout, Doraisani-Palya, JP Nagar 7th Phase, Bengaluru, Karnataka 560076, India",
   /** WhatsApp number with country code, digits only. Used for support and weekly check-ins. */
-  whatsapp: "919645928755",
-  email: "contact@axiomhealthedu.com",
+  whatsapp: "919388825555",
+  email: "info@bignext.io",
   /**
    * Fill in ONLY after a dermatologist has really checked src/lib/plan.server.ts,
    * e.g. "Dr. Name, MD Dermatology (Reg. no. 12345)". Shown on the landing page when set.

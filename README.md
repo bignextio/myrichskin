@@ -52,7 +52,7 @@ The water counter is on the plan's Today tab. Customers choose their own goal, s
 - A dermatologist must review `src/lib/plan.server.ts` (all routine rules and guide prices). Then fill `reviewedBy` in `src/config/site.ts`.
 - Have a native speaker read each language, starting with the health warnings and the consent line.
 - Test Mira with real questions in every language before switching her on for customers.
-- Check the seller, WhatsApp number and email in `src/config/site.ts`. They were copied from Axiom.
+- The seller in `src/config/site.ts` is BigNext Technologies. Use BigNext's own Razorpay account, so the name customers pay matches.
 - Have the terms, privacy and 7-day refund policy checked. They're drafts.
 - GST invoices aren't generated here. Axiom's invoice code can be ported, or issue them by hand.
 - Target 18+ in Meta. Avoid cure claims, before/after promises and lines that call out someone's skin.
